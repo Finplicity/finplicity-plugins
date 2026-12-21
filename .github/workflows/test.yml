@@ -1,0 +1,58 @@
+# What this workflow does:
+# - Trigger: every pull request, with no path filter, so the `test` check reports on each one.
+# - Reads: the pull request's changed paths, from `git diff` between its base and head commits.
+# - Runs: `python -m pytest tests` inside each changed top-level folder that holds `plugin.json`,
+#   with that folder as the working directory, on Python 3.12 with `requirements.txt`. When the pull
+#   request changes `.github/scripts/`, it also runs `.github/scripts/release_test.py`. A pull
+#   request that changes no plugin folder, such as one changing only `withdrawn.json`, passes
+#   without running plugin tests.
+# - Holds no secrets, and its `GITHUB_TOKEN` is read-only, so running a submitted plugin's tests
+#   here exposes nothing.
+
+name: Test
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install requirements
+        run: python -m pip install -r requirements.txt
+
+      - name: Run the tests
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          changed=$(git diff --name-only --no-renames "$BASE_SHA...$HEAD_SHA")
+          tested=0
+          while IFS= read -r folder; do
+            if [ -f "$folder/plugin.json" ]; then
+              echo "Running the tests of $folder"
+              (cd -- "$folder" && python -m pytest tests)
+              tested=1
+            fi
+          done < <(printf '%s\n' "$changed" | cut -s -d/ -f1 | sort -u)
+          if [ "$tested" = 0 ]; then
+            echo "No changed top-level folder holds plugin.json; no plugin tests to run."
+          fi
+          if printf '%s\n' "$changed" | grep -q '^\.github/scripts/'; then
+            python -m pytest .github/scripts/release_test.py
+          fi

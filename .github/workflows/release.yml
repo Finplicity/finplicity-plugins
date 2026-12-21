@@ -1,0 +1,125 @@
+# What this workflow does:
+# - Trigger: every push to `main`. Runs share the `release` concurrency group, so two merges never
+#   write `gh-pages` at the same time.
+# - Reads: the pushed `main` commit; the `gh-pages` branch, checked out into the `gh-pages/` folder;
+#   and, for each plugin folder carrying a version `gh-pages/index.json` does not list, the merged
+#   pull request into `main` of the commit that last changed its `plugin.json`, and that pull
+#   request's reviews.
+# - Does: writes each new version's review notes from its own pull request (the pull request's
+#   link, every review body by `chatgpt-codex-connector[bot]`, and each approving review's author
+#   and body), then runs
+#   `release` from `.github/scripts/release.py` with today's UTC date. That writes the new archives,
+#   review notes and `index.json` entries, and applies `withdrawn.json`. It commits and pushes
+#   `gh-pages` as `github-actions[bot]` only when that changed anything.
+# - Never runs plugin code. It uses only this repository's `GITHUB_TOKEN`.
+
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency: release
+
+jobs:
+  release:
+    name: release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: gh-pages
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install packaging
+        run: python -m pip install "$(grep -E '^packaging==' requirements.txt)"
+
+      - name: Release new versions and withdrawals
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          python - <<'PY'
+          import datetime
+          import json
+          import os
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          sys.path.insert(0, ".github/scripts")
+          from release import release
+
+          CODEX = "chatgpt-codex-connector[bot]"
+          repo = os.environ["REPO"]
+          site = Path("gh-pages")
+
+
+          def gh_list(path):
+              out = subprocess.run(
+                  ["gh", "api", "--paginate", "--slurp", path], capture_output=True, text=True, check=True
+              ).stdout
+              return [item for page in json.loads(out) for item in page]
+
+
+          published = json.loads((site / "index.json").read_text(encoding="utf-8"))["plugins"]
+          new = []
+          for path in sorted(Path(".").glob("*/plugin.json")):
+              if path.parent.name.startswith("."):
+                  continue
+              manifest = json.loads(path.read_text(encoding="utf-8"))
+              if manifest["version"] not in published.get(manifest["name"], {"versions": {}})["versions"]:
+                  new.append((path, manifest["name"], manifest["version"]))
+
+          notes = {}
+          for path, name, version in new:
+              commit = subprocess.run(
+                  ["git", "log", "-1", "--format=%H", "--", path.as_posix()],
+                  capture_output=True, text=True, check=True,
+              ).stdout.strip()
+              (pull,) = [
+                  p for p in gh_list(f"repos/{repo}/commits/{commit}/pulls")
+                  if p["merged_at"] and p["base"]["ref"] == "main"
+              ]
+              reviews = gh_list(f"repos/{repo}/pulls/{pull['number']}/reviews")
+              codex = [r["body"].strip() for r in reviews if r["user"] and r["user"]["login"] == CODEX]
+              approvals = [r for r in reviews if r["state"] == "APPROVED"]
+              lines = [f"# Review of {name} {version}", "", f"Pull request: {pull['html_url']}", ""]
+              lines += ["## Codex review", ""]
+              lines += [part for body in codex for part in (body, "")] or ["No Codex review was posted.", ""]
+              lines += ["## Approvals", ""]
+              for review in approvals:
+                  author = review["user"]["login"] if review["user"] else "a deleted account"
+                  lines += [f"Approved by **{author}**.", ""]
+                  if review["body"].strip():
+                      lines += [review["body"].strip(), ""]
+              notes[name] = "\n".join(lines)
+
+          release(Path("."), site, datetime.datetime.now(datetime.timezone.utc).date().isoformat(), notes)
+          PY
+
+      - name: Push gh-pages
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          git -C gh-pages add -A
+          if git -C gh-pages diff --cached --quiet; then
+            echo "gh-pages is unchanged."
+            exit 0
+          fi
+          git -C gh-pages -c user.name="github-actions[bot]" \
+            -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Release $SHA"
+          git -C gh-pages push origin HEAD:gh-pages

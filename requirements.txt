@@ -1,0 +1,20 @@
+# Packages for the test workflow and the release script: pytest, packaging, and
+# the bundled packages a plugin may import, pinned to the Finplicity app's versions.
+# sqlglot is pinned beside ibis-framework because the app's ibis needs that version.
+duckdb==0.10.3
+ibis-framework==11.0.0
+lxml==6.0.2
+matplotlib==3.8.2
+numpy==1.26.4
+packaging==25.0
+pandas==2.3.3
+pmdarima==2.0.4
+PuLP==2.7.0
+pypdf==5.0.0
+pytest
+scikit-learn==1.7.2
+scipy==1.16.2
+sqlglot==27.29.0
+sqlparse==0.5.3
+statsmodels==0.14.5
+thefuzz==0.22.1

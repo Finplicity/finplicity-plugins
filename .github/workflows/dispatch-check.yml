@@ -1,0 +1,42 @@
+# What this workflow does:
+# - Trigger: `pull_request_target` when a pull request is opened, synchronized or reopened. It runs
+#   this file from the base branch and never checks out or runs the pull request's code.
+# - Reads: the pull request's number and its base and head commits, from the event.
+# - Does: mints a token for the GitHub App from the secrets `PLUGIN_APP_ID` and
+#   `PLUGIN_APP_PRIVATE_KEY`, scoped to `Finplicity/SmettersToolbox`, and starts the
+#   `plugin-check.yml` workflow there with those three values. That workflow posts the
+#   `Plugin check` check run on the pull request's head commit.
+# - The job's own `GITHUB_TOKEN` has no permissions. Event values reach the script only through
+#   `env:` variables, so a crafted value cannot inject shell.
+
+name: Dispatch plugin check
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  dispatch:
+    name: dispatch
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mint the App token
+        id: app-token
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.PLUGIN_APP_ID }}
+          private-key: ${{ secrets.PLUGIN_APP_PRIVATE_KEY }}
+          owner: Finplicity
+          repositories: SmettersToolbox
+
+      - name: Dispatch the plugin check
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          gh workflow run plugin-check.yml -R Finplicity/SmettersToolbox --ref main \
+            -f pr_number="$PR_NUMBER" -f base_sha="$BASE_SHA" -f head_sha="$HEAD_SHA"

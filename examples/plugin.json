@@ -1,0 +1,12 @@
+{
+  "name": "examples",
+  "title": "Examples",
+  "version": "0.1.0",
+  "summary": "Tutorial functions that flatten a table, calculate a weighted RMSE, and filter a table's rows by the text in one column.",
+  "authors": ["Finplicity"],
+  "license": "MIT",
+  "categories": ["examples"],
+  "min_app_version": "0.2.11",
+  "packages": [],
+  "functions": ["tutorial_flatten", "tutorial_weighted_rmse", "tutorial_filter_by_substring"]
+}

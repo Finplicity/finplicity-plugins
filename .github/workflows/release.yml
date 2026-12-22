@@ -11,7 +11,9 @@
 #   `release` from `.github/scripts/release.py` with today's UTC date. That writes the new archives,
 #   review notes and `index.json` entries, and applies `withdrawn.json`. It commits and pushes
 #   `gh-pages` as `github-actions[bot]` only when that changed anything.
-# - Never runs plugin code. It uses only this repository's `GITHUB_TOKEN`.
+# - Never runs plugin code. It reads with this repository's read-only `GITHUB_TOKEN` and pushes
+#   `gh-pages` with the write deploy key in the `GH_PAGES_DEPLOY_KEY` secret, the only push the
+#   branch's ruleset allows.
 
 name: Release
 
@@ -20,7 +22,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: write
+  contents: read
   pull-requests: read
 
 concurrency: release
@@ -38,6 +40,7 @@ jobs:
         with:
           ref: gh-pages
           path: gh-pages
+          ssh-key: ${{ secrets.GH_PAGES_DEPLOY_KEY }}
 
       - uses: actions/setup-python@v5
         with:

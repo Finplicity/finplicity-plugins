@@ -11,9 +11,10 @@
 #   `release` from `.github/scripts/release.py` with today's UTC date. That writes the new archives,
 #   review notes and `index.json` entries, and applies `withdrawn.json`. It commits and pushes
 #   `gh-pages` as `github-actions[bot]` only when that changed anything.
-# - Never runs plugin code. It reads with this repository's read-only `GITHUB_TOKEN` and pushes
-#   `gh-pages` with the write deploy key in the `GH_PAGES_DEPLOY_KEY` secret, the only push the
-#   branch's ruleset allows.
+# - Never runs plugin code: `python -I` keeps the checkout's plugin folders off the import path, so
+#   a plugin named after a module this job imports is not loaded in its place.
+# - Reads with this repository's read-only `GITHUB_TOKEN`, and pushes `gh-pages` with the write
+#   deploy key in the `GH_PAGES_DEPLOY_KEY` secret, the only push the branch's ruleset allows.
 
 name: Release
 
@@ -47,14 +48,14 @@ jobs:
           python-version: "3.12"
 
       - name: Install packaging
-        run: python -m pip install "$(grep -E '^packaging==' requirements.txt)"
+        run: python -I -m pip install "$(grep -E '^packaging==' requirements.txt)"
 
       - name: Release new versions and withdrawals
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          python - <<'PY'
+          python -I - <<'PY'
           import datetime
           import json
           import os

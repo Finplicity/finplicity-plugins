@@ -10,7 +10,7 @@
           "sha256": "6c0e5dc2c07219b376b1688021dbc69ea8fe001438559f09a2a0b0afc2f1893a",
           "max": true,
           "review": "reviews/examples-0.1.0.md",
-          "withdrawn": false
+          "withdrawn": true
         },
         "0.1.1": {
           "released": "2026-12-29",

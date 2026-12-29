@@ -1,1 +1,3 @@
-[]
+[
+  {"name": "examples", "version": "0.1.0", "reason": "tutorial_filter_by_substring fails on a column holding only numbers; fixed in 0.1.1."}
+]

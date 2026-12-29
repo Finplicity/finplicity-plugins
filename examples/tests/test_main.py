@@ -76,6 +76,30 @@ def test_filter_skips_blank_cells():
     assert result["City"].tolist() == ["London"]
 
 
+def test_filter_searches_numbers_by_their_string_form():
+    table = np.array([["Size"], [15.0], [2.0], [None]], dtype=object)
+
+    result = tutorial_filter_by_substring(table, "Size", "15")
+
+    assert result["Size"].tolist() == [15.0]
+
+
+def test_filter_searches_numbers_beside_text():
+    table = np.array([["Size"], [15.0], ["a15"], ["b"]], dtype=object)
+
+    result = tutorial_filter_by_substring(table, "Size", "15")
+
+    assert result["Size"].tolist() == [15.0, "a15"]
+
+
+def test_filter_keeps_the_column_names_of_a_table_without_rows():
+    table = np.array([["City", "Country"]], dtype=object)
+
+    result = tutorial_filter_by_substring(table, "City", "on")
+
+    assert result.columns.tolist() == ["City", "Country"]
+
+
 def test_filter_finds_a_number_header_by_its_string_form():
     table = np.array([["City", 2024.0], ["London", "up"], ["Paris", "down"]], dtype=object)
 

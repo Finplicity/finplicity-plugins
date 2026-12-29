@@ -43,9 +43,7 @@ Keeps the rows of a table whose cell in one column contains a text.
 - `text`: the text to look for. Upper and lower case differ, and characters
   such as `.` and `*` have no special meaning.
 - Result: the matching rows, under the table's column names. Blank cells
-  never match. Search a column of text: a column of numbers may be compared as
-  text, such as `15.0`, or raise an error, depending on the table's other
-  cells.
+  never match. A number is searched by its string form, such as `15.0`.
 
 ## Function left out
 

@@ -10,7 +10,22 @@
           "sha256": "6c0e5dc2c07219b376b1688021dbc69ea8fe001438559f09a2a0b0afc2f1893a",
           "max": true,
           "review": "reviews/examples-0.1.0.md",
-          "withdrawn": true
+          "withdrawn": true,
+          "reason": "tutorial_filter_by_substring fails on a column holding only numbers; fixed in 0.1.1.",
+          "title": "Examples",
+          "summary": "Tutorial functions that flatten a table, calculate a weighted RMSE, and filter a table's rows by the text in one column.",
+          "authors": [
+            "Finplicity"
+          ],
+          "categories": [
+            "examples"
+          ],
+          "min_app_version": "0.2.11",
+          "functions": [
+            "tutorial_flatten",
+            "tutorial_weighted_rmse",
+            "tutorial_filter_by_substring"
+          ]
         },
         "0.1.1": {
           "released": "2026-12-29",
@@ -18,7 +33,21 @@
           "sha256": "83e6e0030a5e3cf5ffcaf1e67002b68f41383f6444193d3e657bcf55160f8737",
           "max": true,
           "review": "reviews/examples-0.1.1.md",
-          "withdrawn": false
+          "withdrawn": false,
+          "title": "Examples",
+          "summary": "Tutorial functions that flatten a table, calculate a weighted RMSE, and filter a table's rows by the text in one column.",
+          "authors": [
+            "Finplicity"
+          ],
+          "categories": [
+            "examples"
+          ],
+          "min_app_version": "0.2.11",
+          "functions": [
+            "tutorial_flatten",
+            "tutorial_weighted_rmse",
+            "tutorial_filter_by_substring"
+          ]
         }
       }
     }

@@ -4,10 +4,10 @@
 # - Reads: the pushed `main` commit; the `gh-pages` branch, checked out into the `gh-pages/` folder;
 #   and, for each plugin folder carrying a version `gh-pages/index.json` does not list, the merged
 #   pull request into `main` of the commit that last changed its `plugin.json`, and that pull
-#   request's reviews.
+#   request's reviews and comments.
 # - Does: writes each new version's review notes from its own pull request (the pull request's
-#   link, every review body by `chatgpt-codex-connector[bot]`, and each approving review's author
-#   and body), then runs
+#   link, every review and comment body by `chatgpt-codex-connector[bot]`, which reports a review
+#   without findings only in a comment, and each approving review's author and body), then runs
 #   `release` from `.github/scripts/release.py` with today's UTC date. That writes the new archives,
 #   review notes and `index.json` entries, and applies `withdrawn.json`. It commits and pushes
 #   `gh-pages` as `github-actions[bot]` only when that changed anything.
@@ -98,7 +98,10 @@ jobs:
                   if p["merged_at"] and p["base"]["ref"] == "main"
               ]
               reviews = gh_list(f"repos/{repo}/pulls/{pull['number']}/reviews")
-              codex = [r["body"].strip() for r in reviews if r["user"] and r["user"]["login"] == CODEX]
+              comments = gh_list(f"repos/{repo}/issues/{pull['number']}/comments")
+              codex = [
+                  r["body"].strip() for r in reviews + comments if r["user"] and r["user"]["login"] == CODEX
+              ]
               approvals = [r for r in reviews if r["state"] == "APPROVED"]
               lines = [f"# Review of {name} {version}", "", f"Pull request: {pull['html_url']}", ""]
               lines += ["## Codex review", ""]

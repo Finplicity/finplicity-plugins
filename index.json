@@ -2,7 +2,7 @@
   "format": 1,
   "plugins": {
     "examples": {
-      "latest": "0.1.0",
+      "latest": "0.1.1",
       "versions": {
         "0.1.0": {
           "released": "2026-12-29",
@@ -10,6 +10,14 @@
           "sha256": "6c0e5dc2c07219b376b1688021dbc69ea8fe001438559f09a2a0b0afc2f1893a",
           "max": true,
           "review": "reviews/examples-0.1.0.md",
+          "withdrawn": false
+        },
+        "0.1.1": {
+          "released": "2026-12-29",
+          "archive": "archives/examples-0.1.1.zip",
+          "sha256": "83e6e0030a5e3cf5ffcaf1e67002b68f41383f6444193d3e657bcf55160f8737",
+          "max": true,
+          "review": "reviews/examples-0.1.1.md",
           "withdrawn": false
         }
       }

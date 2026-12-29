@@ -84,11 +84,20 @@ plugin breaks. It reads the plugin's files as data and never runs them.
     `heapq`, `itertools`, `json`, `math`, `operator`, `random`, `re`,
     `statistics`, `string`, `typing`;
   - modules whose top-level package is one of these bundled packages:
-    `duckdb`, `ibis`, `lxml`, `matplotlib`, `numpy`, `pandas`, `pmdarima`,
-    `pulp`, `pypdf`, `scipy`, `sklearn`, `sqlparse`, `statsmodels`, `thefuzz`.
+    `matplotlib`, `numpy`, `pandas`, `pmdarima`, `pulp`, `scipy`, `sklearn`,
+    `sqlparse`, `statsmodels`, `thefuzz`.
 
   [requirements.txt](requirements.txt) pins the bundled packages to the
   versions the Finplicity app ships.
+- No `.py` file outside `tests/` uses a library to reach files, programs or the
+  network. The check names the refused use and its line. For example, it refuses:
+  - functions that read or write files, such as `numpy.loadtxt`,
+    `pandas.read_csv`, `DataFrame.to_csv` and `Figure.savefig`;
+  - functions that download data, such as `sklearn.datasets.fetch_openml`;
+  - system modules reached through a library, such as `matplotlib.subprocess`;
+  - `from <package> import *` from a bundled package.
+
+  A plugin takes its data as arguments and returns its result.
 
 ### Tests
 

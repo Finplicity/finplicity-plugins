@@ -1,0 +1,18 @@
+{
+  "name": "app_submission_trial",
+  "title": "App submission trial",
+  "version": "0.0.1",
+  "summary": "A trial of submitting from the app; it will be closed.",
+  "authors": [
+    "Finplicity"
+  ],
+  "license": "MIT",
+  "categories": [
+    "examples"
+  ],
+  "min_app_version": "0.2.11",
+  "packages": [],
+  "functions": [
+    "double"
+  ]
+}

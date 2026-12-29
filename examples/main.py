@@ -52,17 +52,19 @@ def tutorial_weighted_rmse(
 
 # Example 3: Filter a table by substring using pandas
 #   * pandas.DataFrame is also an acceptable type for output. Feel free to use pandas.
+#   * A column can mix text, numbers and blank cells, so compare the string form of each cell.
 def tutorial_filter_by_substring(table: np.ndarray, column_name: str, text: str) -> pd.DataFrame:
     """Filter a table by substring using pandas.
 
     Args:
         table (numpy.ndarray): The table.
         column_name (str): The column name (must match the string form of the header cell).
-        text (str): The text.
+        text (str): The text. A number is searched by its string form, such as ``15.0``.
 
     Returns:
-        pandas.DataFrame: The rows containing the text at the given column.
+        pandas.DataFrame: The rows containing the text at the given column. Blank cells never match.
     """
     header = [str(c) for c in table[0, :]]
     df = pd.DataFrame(data=table[1:, :], columns=header)
-    return df[df[str(column_name)].str.contains(str(text), regex=False, na=False)]
+    matches = [cell is not None and str(text) in str(cell) for cell in df[str(column_name)]]
+    return df.loc[matches]

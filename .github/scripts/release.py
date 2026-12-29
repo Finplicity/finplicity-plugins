@@ -8,6 +8,22 @@ from pathlib import Path
 from packaging.version import Version
 
 
+# The plugin.json keys the index repeats for each version, so the app can list and search plugins from the index alone.
+DESCRIBED = ("title", "summary", "authors", "categories", "min_app_version", "functions")
+
+
+def _described(manifest):
+    """Return the manifest's DESCRIBED keys."""
+    return {key: manifest[key] for key in DESCRIBED}
+
+
+def _archived_manifest(archive_path):
+    """Return the plugin.json a published archive holds."""
+    with zipfile.ZipFile(archive_path) as archive:
+        (member,) = [name for name in archive.namelist() if name.count("/") == 1 and name.endswith("/plugin.json")]
+        return json.loads(archive.read(member))
+
+
 def _plugin_folders(repo_root):
     """Return each top-level folder of repo_root that holds plugin.json, sorted by name."""
     return sorted(
@@ -57,14 +73,16 @@ def release(repo_root, site_root, released, notes):
         manifest = json.loads((folder / "plugin.json").read_text(encoding="utf-8"))
         name, version = manifest["name"], manifest["version"]
         if version not in plugins.get(name, {"versions": {}})["versions"]:
-            new_versions.append((folder, name, version))
+            new_versions.append((folder, manifest))
 
-    for _, name, version in new_versions:
+    for _, manifest in new_versions:
+        name, version = manifest["name"], manifest["version"]
         archive_path = site_root / "archives" / f"{name}-{version}.zip"
         if archive_path.exists():
             raise FileExistsError(f"Archive already exists: {archive_path}")
 
-    for folder, name, version in new_versions:
+    for folder, manifest in new_versions:
+        name, version = manifest["name"], manifest["version"]
         archive = f"archives/{name}-{version}.zip"
         review = f"reviews/{name}-{version}.md"
         (site_root / "archives").mkdir(exist_ok=True)
@@ -78,14 +96,18 @@ def release(repo_root, site_root, released, notes):
             "max": True,
             "review": review,
             "withdrawn": False,
+            **_described(manifest),
         }
 
     withdrawn_path = repo_root / "withdrawn.json"
     if withdrawn_path.exists():
         for entry in json.loads(withdrawn_path.read_text(encoding="utf-8")):
-            plugins[entry["name"]]["versions"][entry["version"]]["withdrawn"] = True
+            plugins[entry["name"]]["versions"][entry["version"]] |= {"withdrawn": True, "reason": entry["reason"]}
 
     for plugin in plugins.values():
+        for entry in plugin["versions"].values():
+            if "title" not in entry:
+                entry |= _described(_archived_manifest(site_root / entry["archive"]))
         live = [version for version, entry in plugin["versions"].items() if not entry["withdrawn"]]
         plugin["latest"] = max(live, key=Version, default=None)
 

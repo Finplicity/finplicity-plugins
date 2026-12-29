@@ -141,7 +141,9 @@ Merging a pull request that adds a new version publishes it to the catalog at
 - `archives/<name>-<version>.zip` holds the plugin folder;
 - `reviews/<name>-<version>.md` holds the pull request's link, the Codex
   review, and each approving review;
-- `index.json` lists the version with the archive's SHA-256.
+- `index.json` lists the version with the archive's SHA-256 and the manifest's
+  `title`, `summary`, `authors`, `categories`, `min_app_version` and
+  `functions`, which the app lists and searches plugins by.
 
 ## Withdrawing a version
 
@@ -156,6 +158,7 @@ A maintainer withdraws a published version by a pull request that changes only
 
 The plugin check requires each entry to name a published version and to give
 a non-empty `reason`. Once the pull request is approved and merged, the
-catalog's `index.json` marks the version `withdrawn: true`, and the plugin's
+catalog's `index.json` marks the version `withdrawn: true` with its `reason`,
+which the app shows to anyone who has the version installed, and the plugin's
 `latest` becomes its highest version that is not withdrawn. The archive stays
 published.

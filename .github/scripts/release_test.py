@@ -8,13 +8,21 @@ import pytest
 from release import release
 
 RELEASED = "2026-12-21"
+DESCRIPTION = {
+    "title": "Sums",
+    "summary": "Adds two numbers.",
+    "authors": ["A. Author"],
+    "categories": ["maths"],
+    "min_app_version": "0.2.11",
+    "functions": ["add"],
+}
 
 
 def _plugin(repo_root, name, version):
     """Write a plugin folder holding plugin.json and main.py under repo_root."""
     folder = repo_root / name
     folder.mkdir(parents=True)
-    manifest = {"name": name, "version": version, "license": "MIT", "functions": ["add"]}
+    manifest = {"name": name, "version": version, "license": "MIT", **DESCRIPTION}
     (folder / "plugin.json").write_text(json.dumps(manifest), encoding="utf-8")
     (folder / "main.py").write_text("def add(a, b):\n    return a + b\n", encoding="utf-8")
 
@@ -28,6 +36,7 @@ def _entry(name, version, withdrawn=False):
         "max": True,
         "review": f"reviews/{name}-{version}.md",
         "withdrawn": withdrawn,
+        **DESCRIPTION,
     }
 
 
@@ -67,6 +76,33 @@ def test_archive_sha256_equals_written_archive(tmp_path):
     assert entry["sha256"] == hashlib.sha256(written).hexdigest()
 
 
+def test_new_version_repeats_the_manifests_description(tmp_path):
+    repo_root = tmp_path / "repo"
+    _plugin(repo_root, "alpha", "0.1.0")
+    site_root = _site(tmp_path, {})
+
+    release(repo_root, site_root, RELEASED, {"alpha": "Reviewed."})
+
+    entry = _index(site_root)["plugins"]["alpha"]["versions"]["0.1.0"]
+    assert {key: entry[key] for key in DESCRIPTION} == DESCRIPTION
+
+
+def test_published_version_without_a_description_gets_its_archives(tmp_path):
+    repo_root = tmp_path / "repo"
+    _plugin(repo_root, "alpha", "0.1.0")
+    site_root = _site(tmp_path, {})
+    release(repo_root, site_root, RELEASED, {"alpha": "Reviewed."})
+    index = _index(site_root)
+    described = json.loads(json.dumps(index))
+    for key in DESCRIPTION:
+        del index["plugins"]["alpha"]["versions"]["0.1.0"][key]
+    (site_root / "index.json").write_text(json.dumps(index), encoding="utf-8")
+
+    release(repo_root, site_root, RELEASED, {})
+
+    assert _index(site_root) == described
+
+
 def test_folder_without_plugin_json_is_not_released(tmp_path):
     repo_root = tmp_path / "repo"
     _plugin(repo_root, "alpha", "0.1.0")
@@ -103,6 +139,7 @@ def test_withdrawn_json_entry_gets_withdrawn_true(tmp_path):
     release(repo_root, site_root, RELEASED, {"alpha": "Reviewed."})
 
     assert _index(site_root)["plugins"]["alpha"]["versions"]["0.1.0"]["withdrawn"] is True
+    assert _index(site_root)["plugins"]["alpha"]["versions"]["0.1.0"]["reason"] == "Broken."
 
 
 def test_latest_skips_withdrawn_older_version_for_new_release(tmp_path):
